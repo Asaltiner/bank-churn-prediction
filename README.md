@@ -2,7 +2,7 @@
 
 Giriş Seviyesinde Makine Öğrenmesi dersi dönem projesi. Bir bankanın müşterilerinden hangilerinin bankayı terk edeceğini tahmin eden, dört farklı algoritmanın karşılaştırıldığı ve en iyi modelin bir web uygulamasına bağlandığı uçtan uca bir sınıflandırma çalışmasıdır.
 
-- **Proje üyesi:** Ad Soyad – Öğrenci No *(buraya kendi bilgilerinizi yazın)*
+- **Proje üyesi:** Ahmet Sadık Altıner – 1306210044
 - **Tema:** Finans
 - **Veri seti:** [Bank Customer Churn Dataset – Kaggle](https://www.kaggle.com/datasets/gauravtopre/bank-customer-churn-dataset)
 - **Problem türü:** Denetimli öğrenme, ikili sınıflandırma (müşteri kaldı / ayrıldı)
