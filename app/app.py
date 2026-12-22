@@ -15,9 +15,18 @@ import streamlit as st
 
 # --- Dosya yolları (app/ klasörünün bir üstü proje kökü) ---
 KOK = Path(__file__).resolve().parent.parent
-MODEL_YOLU = KOK / "models" / "churn_model.joblib"
-SUTUN_YOLU = KOK / "models" / "feature_columns.joblib"
+MODEL_KLASORU = KOK / "models"
+SUTUN_YOLU = MODEL_KLASORU / "feature_columns.joblib"
 RAPOR_KLASORU = KOK / "reports"
+
+# Uygulamada seçilebilen modeller (ad -> dosya). Random Forest nihai/varsayılan modeldir.
+MODEL_DOSYALARI = {
+    "Random Forest": "churn_model.joblib",
+    "XGBoost": "xgboost.joblib",
+    "Decision Tree": "decision_tree.joblib",
+    "Logistic Regression": "logistic_regression.joblib",
+}
+VARSAYILAN_MODEL = "Random Forest"
 
 st.set_page_config(page_title="Müşteri Kaybı Tahmini", page_icon="🏦", layout="centered")
 
@@ -38,11 +47,15 @@ st.markdown(
 
 
 @st.cache_resource
-def modeli_yukle():
-    """Modeli ve eğitimdeki özellik sırasını bir kez yükler."""
-    model = joblib.load(MODEL_YOLU)
+def modelleri_yukle():
+    """Kayıtlı modelleri ve eğitimdeki özellik sırasını bir kez yükler."""
+    modeller = {}
+    for ad, dosya in MODEL_DOSYALARI.items():
+        yol = MODEL_KLASORU / dosya
+        if yol.exists():
+            modeller[ad] = joblib.load(yol)
     sutunlar = joblib.load(SUTUN_YOLU)
-    return model, sutunlar
+    return modeller, sutunlar
 
 
 def ozellikleri_hazirla(girdi: dict, sutunlar: list) -> pd.DataFrame:
@@ -83,15 +96,15 @@ def risk_seviyesi(olasilik: float):
 # --- Başlık ---
 st.title("🏦 Banka Müşteri Kaybı Tahmini")
 st.caption(
-    "Bir müşterinin bankayı bırakma (churn) riskini Random Forest modeliyle tahmin eder."
+    "Bir müşterinin bankayı bırakma (churn) riskini makine öğrenmesi modelleriyle tahmin eder."
 )
 
 # Model dosyaları yoksa anlaşılır bir hata göster
-if not MODEL_YOLU.exists() or not SUTUN_YOLU.exists():
-    st.error("Model dosyaları bulunamadı. Önce notebook'taki 'Adım 6' hücresini çalıştırın (models/ klasörü).")
+if not (MODEL_KLASORU / MODEL_DOSYALARI[VARSAYILAN_MODEL]).exists() or not SUTUN_YOLU.exists():
+    st.error("Model dosyaları bulunamadı. Önce notebook'taki model kaydetme hücrelerini çalıştırın (models/ klasörü).")
     st.stop()
 
-model, sutunlar = modeli_yukle()
+modeller, sutunlar = modelleri_yukle()
 
 sekme_tahmin, sekme_performans = st.tabs(["Tahmin", "Model Performansı"])
 
@@ -100,6 +113,12 @@ with sekme_tahmin:
     st.write("Müşteri bilgilerini girin ve **Tahmin Et** düğmesine basın.")
 
     with st.form("musteri_formu"):
+        secilen_model = st.selectbox(
+            "Tahmin modeli",
+            list(modeller.keys()),
+            index=list(modeller.keys()).index(VARSAYILAN_MODEL),
+            help="Varsayılan model Random Forest'tır (en yüksek F1 ve ROC-AUC). Diğer modellerle karşılaştırmak için değiştirebilirsiniz.",
+        )
         sol, sag = st.columns(2)
 
         with sol:
@@ -143,10 +162,13 @@ with sekme_tahmin:
             "gender": gender,
         }
         X = ozellikleri_hazirla(girdi, sutunlar)
-        olasilik = float(model.predict_proba(X)[0, 1])
+
+        # Tüm modellerin skorunu hesapla; seçilen model ana sonuç olarak gösterilir
+        skorlar = {ad: float(m.predict_proba(X)[0, 1]) for ad, m in modeller.items()}
+        olasilik = skorlar[secilen_model]
         sinif, baslik, aciklama = risk_seviyesi(olasilik)
 
-        st.subheader("Sonuç")
+        st.subheader(f"Sonuç · {secilen_model}")
         st.markdown(
             f"""
             <div class="sonuc-kutu {sinif}">
@@ -158,10 +180,22 @@ with sekme_tahmin:
         )
         st.progress(olasilik, text=f"Ayrılma skoru: %{olasilik * 100:.1f}")
 
+        st.markdown("**Aynı müşteri için tüm modeller**")
+        karsilastirma = pd.DataFrame(
+            {
+                "Model": list(skorlar.keys()),
+                "Ayrılma skoru": list(skorlar.values()),
+                "Karar": ["Ayrılır" if p >= 0.5 else "Kalır" for p in skorlar.values()],
+            }
+        ).set_index("Model")
+        st.dataframe(karsilastirma.style.format({"Ayrılma skoru": "{:.1%}"}), width="stretch")
+        st.caption("Modeller aynı müşteri için farklı skorlar üretebilir; hangisinin daha güvenilir olduğu 'Model Performansı' sekmesinde görülebilir.")
+
         with st.expander("Bu skor nasıl yorumlanır?"):
             st.write(
-                "- Skor, Random Forest modelinin ağaçlarının 'bu müşteri ayrılır' oyu verme oranıdır.\n"
-                "- Model, veri setindeki sınıf dengesizliği (müşterilerin yalnızca ~%20'si ayrılıyor) "
+                "- Skor, modelin 'bu müşteri ayrılır' sınıfı için ürettiği olasılık çıktısıdır "
+                "(Random Forest'ta ağaçların oy oranı).\n"
+                "- Modeller, veri setindeki sınıf dengesizliği (müşterilerin yalnızca ~%20'si ayrılıyor) "
                 "nedeniyle ağırlıklandırılarak eğitildi; bu yüzden skor kalibre edilmiş gerçek bir "
                 "olasılık değil, bir risk skorudur.\n"
                 "- Karar eşiği 0,50'dir: skor 0,50 ve üzeriyse model müşteriyi 'ayrılacak' olarak sınıflandırır.\n"
@@ -172,7 +206,7 @@ with sekme_tahmin:
 with sekme_performans:
     st.write(
         "Dört algoritma hiperparametre optimizasyonundan sonra test setinde karşılaştırıldı. "
-        "Bu uygulamada **Random Forest** kullanılmaktadır (en yüksek F1 ve ROC-AUC)."
+        "Uygulamada varsayılan model **Random Forest**'tır (en yüksek F1 ve ROC-AUC)."
     )
 
     tablo_yolu = RAPOR_KLASORU / "sonuc_ayarli.csv"
