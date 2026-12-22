@@ -6,6 +6,7 @@ Giriş Seviyesinde Makine Öğrenmesi dersi dönem projesi. Bir bankanın müşt
 - **Tema:** Finans
 - **Veri seti:** [Bank Customer Churn Dataset – Kaggle](https://www.kaggle.com/datasets/gauravtopre/bank-customer-churn-dataset)
 - **Problem türü:** Denetimli öğrenme, ikili sınıflandırma (müşteri kaldı / ayrıldı)
+- **Proje raporu:** [Proje_Raporu.pdf](Proje_Raporu.pdf) (Markdown sürümü: [reports/proje_raporu.md](reports/proje_raporu.md))
 
 ## 1. Problem Tanımı
 
@@ -131,7 +132,8 @@ bank-churn-prediction/
 │   └── feature_columns.joblib      # Eğitimdeki sütun sırası
 ├── notebooks/
 │   └── 01_churn_analysis.ipynb     # Veri analizi, ön işleme, eğitim, optimizasyon, değerlendirme
-├── reports/                        # Grafikler ve sonuç tabloları
+├── reports/                        # Grafikler, sonuç tabloları, rapor (Markdown)
+├── Proje_Raporu.pdf                # Proje raporu
 ├── requirements.txt
 └── README.md
 ```
