@@ -1,6 +1,6 @@
 # Banka Müşteri Terk (Churn) Tahmini
 
-Giriş Seviyesinde Makine Öğrenmesi dersi dönem projesi. Bir bankanın müşterilerinden hangilerinin bankayı terk edeceğini tahmin eden, dört farklı algoritmanın karşılaştırıldığı ve en iyi modelin bir web uygulamasına bağlandığı uçtan uca bir sınıflandırma çalışmasıdır.
+Introduction to Machine Learning dersi dönem projesi. Bir bankanın müşterilerinden hangilerinin bankayı terk edeceğini tahmin eden, dört farklı algoritmanın karşılaştırıldığı ve en iyi modelin bir web uygulamasına bağlandığı uçtan uca bir sınıflandırma çalışmasıdır.
 
 - **Proje üyesi:** Ahmet Sadık Altıner – 1306210044
 - **Tema:** Finans
